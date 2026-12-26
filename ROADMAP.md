@@ -3,8 +3,8 @@
 ## Phase 1 — Setup and Research
 
 - [x] Set up BepInEx and HarmonyX.
-- [ ] Identify how the game tracks map ownership and room discovery.
-- [ ] Trace world map, quick map, and marker coordinates.
+- [x] Identify how the game tracks map ownership and room discovery.
+- [x] Trace world map, quick map, and marker coordinates.
 
 ## Phase 2 — Single-Island Prototype
 
