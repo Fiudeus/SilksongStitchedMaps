@@ -2,7 +2,7 @@
 
 ## Phase 1 — Setup and Research
 
-- [ ] Set up BepInEx and HarmonyX.
+- [x] Set up BepInEx and HarmonyX.
 - [ ] Identify how the game tracks map ownership and room discovery.
 - [ ] Trace world map, quick map, and marker coordinates.
 

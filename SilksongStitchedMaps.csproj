@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <Nullable>enable</Nullable>
+    <Version>0.1.0</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)/0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(SilksongManaged)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(SilksongManaged)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(SilksongManaged)/Assembly-CSharp.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckLocalReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(BepInExCore)' == '' or !Exists('$(BepInExCore)/BepInEx.dll') or !Exists('$(BepInExCore)/0Harmony.dll')"
+           Text="Set BepInExCore to the BepInEx/core directory containing BepInEx.dll and 0Harmony.dll." />
+    <Error Condition="'$(SilksongManaged)' == '' or !Exists('$(SilksongManaged)/Assembly-CSharp.dll') or !Exists('$(SilksongManaged)/UnityEngine.dll') or !Exists('$(SilksongManaged)/UnityEngine.CoreModule.dll')"
+           Text="Set SilksongManaged to the game's Hollow Knight Silksong_Data/Managed directory." />
+  </Target>
+</Project>
