@@ -13,7 +13,7 @@
 - [x] Check that the Kelp Forest quick map keeps its usual appearance.
 - [x] Verify separate mainland and fort marker counts and reload with both sets in place.
 - [x] Check the compass in the fort and verify that bench pins and markers align when panning.
-- [ ] Verify the fort on the detailed map before and after purchase in-game.
+- [x] Confirm in-game that the fort is hidden on the detailed map until its map is picked up.
 - [ ] Compare fort rooms with the local quick map before and after quill updates.
 - [ ] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
 
