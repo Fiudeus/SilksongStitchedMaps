@@ -11,10 +11,11 @@
 - [x] Build the fort prototype and test map ownership, coordinates and marker storage offline.
 - [x] Open the detailed map from Kelp Forest and see the owned fort alongside Pharloom in-game.
 - [x] Check that the Kelp Forest quick map keeps its usual appearance.
+- [x] Verify separate mainland and fort marker counts and reload with both sets in place.
+- [x] Check the compass in the fort and verify that bench pins and markers align when panning.
 - [ ] Verify the fort on the detailed map before and after purchase in-game.
 - [ ] Compare fort rooms with the local quick map before and after quill updates.
-- [ ] Check panning, compass position, pins and custom markers in-game.
-- [ ] Place and remove fort markers from Pharloom and verify them after reload.
+- [ ] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
 
 ## Phase 3 — Full Archipelago
 
@@ -27,6 +28,8 @@
 
 - [ ] Test new, partial, and completed saves.
 - [ ] Verify keyboard and controller navigation.
-- [ ] Verify that saves and markers remain intact after mod removal.
+- [x] Check that the native maps display mainland and fort markers with the plugin disabled.
+- [x] Confirm that both test markers keep their positions on the fort map after re-enabling the plugin.
+- [ ] Verify that game progress stays intact with the plugin disabled and re-enabled.
 - [ ] Prepare installation instructions and in-game screenshots.
 - [ ] Package and release the mod.
