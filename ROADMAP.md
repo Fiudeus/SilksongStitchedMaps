@@ -8,11 +8,13 @@
 
 ## Phase 2 — Single-Island Prototype
 
-- [ ] Add one island to Pharloom's world map.
-- [ ] Show the island only after the player obtains its map.
-- [ ] Preserve room discovery, map updates, and local quick maps.
-- [ ] Align the compass, map icons, and custom markers.
-- [ ] Support placing and removing island markers from Pharloom.
+- [x] Build the fort prototype and test map ownership, coordinates and marker storage offline.
+- [x] Open the detailed map from Kelp Forest and see the owned fort alongside Pharloom in-game.
+- [x] Check that the Kelp Forest quick map keeps its usual appearance.
+- [ ] Verify the fort on the detailed map before and after purchase in-game.
+- [ ] Compare fort rooms with the local quick map before and after quill updates.
+- [ ] Check panning, compass position, pins and custom markers in-game.
+- [ ] Place and remove fort markers from Pharloom and verify them after reload.
 
 ## Phase 3 — Full Archipelago
 
