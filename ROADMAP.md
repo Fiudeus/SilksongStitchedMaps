@@ -31,9 +31,10 @@
 
 ## Phase 4 — Testing and Release
 
-- [ ] Test new, partial, and completed saves.
+- [x] Verify that the Lower Sea stays hidden and panning stops at the mainland with only the Marrow map.
+- [x] Verify overview navigation on a completed save and on a partial save without the Pharloom Bay map.
 - [ ] Verify keyboard and controller navigation.
-- [ ] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
+- [x] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
 - [x] Check that the native maps display mainland and fort markers with the plugin disabled.
 - [x] Confirm that both test markers keep their positions on the fort map after re-enabling the plugin.
 - [ ] Verify that game progress stays intact with the plugin disabled and re-enabled.
