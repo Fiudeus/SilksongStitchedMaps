@@ -60,6 +60,30 @@ namespace SilksongStitchedMaps
             Rect.MinMaxRect(34.98f, -12.32f, 37.49f, -10.94f),
             Rect.MinMaxRect(32.14f, -14.70f, 35.35f, -10.45f));
 
+        private static readonly Island Pillars = new Island("Undersea", "Bay_Island_Pillars",
+            new Vector2(33.610009f, 1.870001f), new Vector2(30.61f, 5.86f),
+            Rect.MinMaxRect(27.94f, 4.23f, 31.51f, 7.49f));
+
+        private static readonly Island Tavern = new Island("Undersea", "Bay_Island_Tavern",
+            new Vector2(33.047010f, 1.747001f), new Vector2(29.43f, 1.747001f),
+            Rect.MinMaxRect(27.88f, .26f, 30.50f, 2.37f));
+
+        private static readonly Island Clam = new Island("Undersea", "Bay_Island_Clam",
+            new Vector2(32.580010f, 2.445045f), new Vector2(32.03f, 2.445045f),
+            Rect.MinMaxRect(30.58f, .26f, 35.52f, 4.00f));
+
+        private static readonly Island Twins = new Island("Undersea", "Bay_Island_Twins",
+            new Vector2(34.860010f, 1.681999f), new Vector2(32.12f, -2.36f),
+            Rect.MinMaxRect(28.80f, -3.80f, 33.03f, -1.46f));
+
+        private static readonly Island Reef = new Island("Undersea", "Bay_Island_Test",
+            new Vector2(36.487610f, 1.538996f), new Vector2(28.54f, -5.58f),
+            Rect.MinMaxRect(23.66f, -6.87f, 33.04f, -5.41f));
+
+        private static readonly Island Mansion = new Island("Undersea", "Bay_Mansion",
+            new Vector2(31.944010f, 1.538725f), new Vector2(36.50f, 1.538725f),
+            Rect.MinMaxRect(35.62f, -.52f, 41.00f, 3.22f));
+
         internal readonly IReadOnlyList<Island> Islands;
         internal readonly Island? Focus;
         internal readonly bool HideCompass;
@@ -80,8 +104,24 @@ namespace SilksongStitchedMaps
             if (data.HasBayFortMap || data.mapAllRooms) islands.Add(Fort);
             if (data.HasBlueIslandMap || data.mapAllRooms) islands.Add(BlueIsland);
             if (data.HasBayKelpForestMap || data.mapAllRooms) islands.Add(KelpForest);
+            if (data.HasBaySeaMap || data.mapAllRooms)
+            {
+                AddVisited(Pillars, data.visitedBayPillar);
+                AddVisited(Tavern, data.visitedBayTavern);
+                AddVisited(Clam, data.visitedBayClam);
+                AddVisited(Twins, data.visitedBayTwins);
+                AddVisited(Reef, data.visitedBayReef);
+                AddVisited(Mansion, data.visitedBayMansion);
+            }
             if (origin == null && islands.Count == 0) return null;
             return new MapLayout(islands, origin);
+
+            void AddVisited(Island island, bool visited)
+            {
+                // The tavern flag is set indoors. An exact landing scene also proves a visit.
+                if (visited || data.scenesVisited?.Contains(island.Name) == true)
+                    islands.Add(island);
+            }
         }
 
         internal Island? At(Vector2 world)

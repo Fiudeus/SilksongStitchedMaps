@@ -126,8 +126,86 @@ static void Run()
     blueOnly.Expand(ref north, scroll);
     Check(north.max.y < -4 && north.min.y < -11.9f, "Blue Island alone excludes the fort");
 
+    CheckSeaIslands();
     CheckKelpForest(kelpOnly, all);
     CheckMarkers(pd, all, fortOnly, dock, displayed, upper, lower);
+}
+
+static void CheckSeaIslands()
+{
+    var pd = (PlayerData)RuntimeHelpers.GetUninitializedObject(typeof(PlayerData));
+    pd.PlacedMarkersIsolatedSceneGroups = new MapMarkersData();
+    var sea = new (string Name, Action<bool> Visit, Vector2 Dock, Vector2 World)[]
+    {
+        ("Bay_Island_Pillars", v => pd.visitedBayPillar = v, new(32.144009f, .554001f), new(29.144f, 4.544f)),
+        ("Bay_Island_Tavern", v => pd.visitedBayTavern = v, new(32.149010f, .555001f), new(28.532f, .555001f)),
+        ("Bay_Island_Clam", v => pd.visitedBayClam = v, new(32.140010f, .554999f), new(31.59f, .554999f)),
+        ("Bay_Island_Twins", v => pd.visitedBayTwins = v, new(32.138010f, .579999f), new(29.398f, -3.462f)),
+        ("Bay_Island_Test", v => pd.visitedBayReef = v, new(32.144010f, .567996f), new(24.1964f, -6.551f)),
+        ("Bay_Mansion", v => pd.visitedBayMansion = v, new(32.149010f, .549001f), new(36.705f, .549001f))
+    };
+    pd.HasBaySeaMap = true;
+    pd.DiscoveredLocation_Reef = pd.DiscoveredLocation_Mansion = pd.DiscoveredLocation_Pillars = true;
+    pd.scenesMapped = new(sea.Select(s => s.Name));
+    pd.scenesVisited = new(sea.Select(s => s.Name + "_sub")) { "Bay_Island" };
+    Check(MapLayout.Select(pd, false, null) == null, "sea map, routes, docks and ink do not reveal islands");
+    var hidden = MapLayout.Select(pd, false, "Bay_Mansion")!;
+    Check(hidden.Islands.Count == 0 && hidden.Focus == null && hidden.HideCompass,
+        "an isolated map origin alone does not count as a visit");
+
+    for (int mask = 0; mask < 1 << sea.Length; mask++)
+    {
+        var expected = new HashSet<string>();
+        for (int i = 0; i < sea.Length; i++)
+        {
+            bool visited = (mask & (1 << i)) != 0;
+            sea[i].Visit(visited);
+            if (visited) expected.Add(sea[i].Name);
+        }
+        pd.HasBaySeaMap = false;
+        Check(MapLayout.Select(pd, false, null) == null, $"visits {mask} without the sea map");
+        pd.HasBaySeaMap = true;
+        var view = MapLayout.Select(pd, false, null);
+        Check(view == null ? expected.Count == 0 : expected.SetEquals(view.Islands.Select(i => i.Name)),
+            $"only visited islands appear with the sea map for mask {mask}");
+    }
+
+    pd.HasBayFortMap = pd.HasBlueIslandMap = pd.HasBayKelpForestMap = true;
+    var all = MapLayout.Select(pd, false, null)!;
+    Check(all.Islands.Count == 9 && MapLayout.Select(pd, true, "Bay_Island_Test") == null,
+        "all nine islands coexist and restricted views stay native");
+    Check(all.At(new Vector2(30.54f, 1f)) == null && all.At(new Vector2(37f, -.57f)) == null,
+        "gaps between the tavern and clam and between the mansion and fort stay clear");
+    var store = new MarkerStore(pd, all);
+    foreach (var s in sea)
+    {
+        var island = all.At(s.World)!;
+        var local = MapLayout.Select(pd, false, s.Name)!;
+        Check(island?.Path == "Undersea/" + s.Name && Near(island.ToWorld(s.Dock), s.World) &&
+              local.Focus == island && !local.HideCompass, s.Name + " dock, focus and compass");
+        var markers = store.List(0, island, out int spare);
+        Check(spare == 3 && pd.GetPlacedMarkers(s.Name) == null, s.Name + " independent marker supply");
+        store.Add(markers, s.World);
+        Check(Near(pd.GetPlacedMarkers(s.Name)[0].List.Single(), s.Dock), s.Name + " native marker storage");
+        s.Visit(false);
+    }
+
+    pd.HasBayFortMap = pd.HasBlueIslandMap = pd.HasBayKelpForestMap = false;
+    Check(MapLayout.Select(pd, false, null) == null, "saved markers do not reveal unvisited islands");
+    foreach (var s in sea)
+    {
+        pd.scenesVisited.Add(s.Name);
+        var single = MapLayout.Select(pd, false, null)!;
+        var island = single.Islands.Single();
+        var reopened = new MarkerStore(pd, single);
+        var bounds = default(Bounds);
+        single.Expand(ref bounds, default, reopened);
+        Check(single.At(s.World) == island && island == all.At(s.World) &&
+              Near(-bounds.center, island.Center) && Near(bounds.size, island.Area.size) &&
+              Near(reopened.List(0, island, out int spare).Single(), s.Dock) && spare == 2,
+            s.Name + " landing alone restores the same placement, bounds and marker");
+        pd.scenesVisited.Remove(s.Name);
+    }
 }
 
 static void CheckKelpForest(MapLayout kelpOnly, MapLayout all)
