@@ -24,10 +24,10 @@
 - [x] With two visited islands, verify that the fort stays hidden until map pickup, then appears with its markers while the other island stays in place.
 - [x] Verify in-game with simulated visit histories that the shared sea map shows only visited islands.
 - [x] Show unlocked mainland regions and the Lower Sea together at maximum zoom-out and zoom into the selected region.
-- [ ] Arrange all Sea of Sorrow islands along their travel routes.
-- [ ] Keep island positions fixed regardless of unlock order.
-- [ ] Apply map ownership checks to every island.
-- [ ] Adjust panning and zoom limits to visible areas.
+- [x] Arrange the nine permanent island groups along their travel routes and check all ten docks.
+- [x] Verify fixed island positions across all 512 visibility combinations.
+- [x] Check map ownership for every island, including the visit requirements for the shared sea map.
+- [x] Limit eastern panning to visible islands at both detail and marker zoom levels.
 
 ## Phase 4 — Testing and Release
 
