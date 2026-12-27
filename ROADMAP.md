@@ -23,7 +23,7 @@
 - [x] Check that the compass follows room changes and the quick map stays local after panning to the fort.
 - [x] With two visited islands, verify that the fort stays hidden until map pickup, then appears with its markers while the other island stays in place.
 - [x] Verify in-game with simulated visit histories that the shared sea map shows only visited islands.
-- [ ] Show unlocked mainland and island regions together at maximum zoom-out and zoom into the selected region.
+- [x] Show unlocked mainland regions and the Lower Sea together at maximum zoom-out and zoom into the selected region.
 - [ ] Arrange all Sea of Sorrow islands along their travel routes.
 - [ ] Keep island positions fixed regardless of unlock order.
 - [ ] Apply map ownership checks to every island.
