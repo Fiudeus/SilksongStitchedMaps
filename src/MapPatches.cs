@@ -12,41 +12,41 @@ namespace SilksongStitchedMaps
     internal static class MapPatches
     {
         [HarmonyPrefix, HarmonyPatch(nameof(GameMap.WorldMap))]
-        private static void Open(GameMap __instance) => FortView.Begin(__instance);
+        private static void Open(GameMap __instance) => MapView.Begin(__instance);
 
         [HarmonyFinalizer, HarmonyPatch(nameof(GameMap.WorldMap))]
         private static void OnFailure(GameMap __instance, Exception? __exception)
         {
-            if (__exception != null) FortView.Close(__instance);
+            if (__exception != null) MapView.Close(__instance);
         }
 
         [HarmonyPostfix, HarmonyPatch("EnableUnlockedAreas")]
         private static void Areas(GameMap __instance, MapZone? setCurrent)
         {
-            if (!setCurrent.HasValue) FortView.WithFort(__instance)?.Show();
+            if (!setCurrent.HasValue) MapView.For(__instance)?.Show();
         }
 
         [HarmonyPostfix, HarmonyPatch(nameof(GameMap.PositionCompassAndCorpse))]
         private static void Compass(GameMap __instance, GameObject ___compassIcon, ref bool ___displayingCompass)
         {
             // Islands without a world position would put the compass over unrelated rooms.
-            if (FortView.For(__instance)?.HideCompass != true) return;
+            if (MapView.For(__instance)?.Layout.HideCompass != true) return;
             ___displayingCompass = false;
             ___compassIcon.SetActive(false);
         }
 
         [HarmonyPostfix, HarmonyPatch(nameof(GameMap.SetupMapMarkers))]
         private static void Markers(GameMap __instance, GameObject[] ___mapMarkerTemplates) =>
-            FortView.WithFort(__instance)?.Markers.Refresh(___mapMarkerTemplates);
+            MapView.For(__instance)?.Markers.Refresh(___mapMarkerTemplates);
 
         [HarmonyPostfix, HarmonyPatch("CalculateMapScrollBounds")]
-        private static void BoundsForFort(GameMap __instance, Bounds ___mapMarkerScrollArea,
+        private static void BoundsForIslands(GameMap __instance, Bounds ___mapMarkerScrollArea,
             ref Bounds ___MapMarkerBounds, ref Bounds ___ZoomedBounds,
             ref float ___panMinX, ref float ___panMaxX, ref float ___panMinY, ref float ___panMaxY)
         {
-            var view = FortView.WithFort(__instance);
-            if (view == null) return;
-            ___ZoomedBounds = FortLayout.Expand(ref ___MapMarkerBounds, ___mapMarkerScrollArea, view.Markers.Store);
+            var view = MapView.For(__instance);
+            if (view == null || view.Layout.Islands.Count == 0) return;
+            ___ZoomedBounds = view.Layout.Expand(ref ___MapMarkerBounds, ___mapMarkerScrollArea, view.Markers.Store);
             ___panMinX = ___ZoomedBounds.min.x;
             ___panMaxX = ___ZoomedBounds.max.x;
             ___panMinY = ___ZoomedBounds.min.y;
@@ -57,27 +57,27 @@ namespace SilksongStitchedMaps
         private static void Focus(GameMap __instance, ref Vector2 __result)
         {
             // InventoryMapManager targets the bay for every isolated island.
-            if (FortView.WithFort(__instance)?.FromIsland == true)
-                __result = -FortLayout.Center * 1.15f;
+            if (MapView.For(__instance)?.Layout.Focus is Island island)
+                __result = -island.Center * 1.15f;
         }
 
         [HarmonyPrefix, HarmonyPatch(nameof(GameMap.TryOpenQuickMap))]
-        private static void QuickMap(GameMap __instance) => FortView.Close(__instance);
+        private static void QuickMap(GameMap __instance) => MapView.Close(__instance);
 
         [HarmonyPrefix, HarmonyPatch(nameof(GameMap.SetIsZoomed))]
         private static void Zoom(GameMap __instance, bool isZoomed)
         {
-            if (!isZoomed) FortView.Close(__instance);
+            if (!isZoomed) MapView.Close(__instance);
         }
 
         [HarmonyPostfix, HarmonyPatch("OnDisable")]
-        private static void Disable(GameMap __instance) => FortView.Close(__instance);
+        private static void Disable(GameMap __instance) => MapView.Close(__instance);
     }
 
     [HarmonyPatch(typeof(InventoryMapManager), "OnDisable")]
     internal static class PanePatch
     {
-        private static void Prefix(GameMap ___gameMap) => FortView.Close(___gameMap);
+        private static void Prefix(GameMap ___gameMap) => MapView.Close(___gameMap);
     }
 
     // Only these three callers need the mainland branch while viewing from an island.
@@ -94,7 +94,7 @@ namespace SilksongStitchedMaps
 
         private static bool IsIsolated(GameMap map, out GameMapIsolatedSceneGroup? group)
         {
-            if (FortView.For(map) == null) return map.IsOnIslandMap(out group);
+            if (MapView.For(map) == null) return map.IsOnIslandMap(out group);
             group = null;
             return false;
         }

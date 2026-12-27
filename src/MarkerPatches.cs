@@ -15,17 +15,17 @@ namespace SilksongStitchedMaps
         private static bool SelectList(MapMarkerMenu __instance, GameMap ___gameMap, int markerTypeIndex,
             ref int spareCount, ref List<Vector2> __result)
         {
-            var view = FortView.For(___gameMap);
+            var view = MapView.For(___gameMap);
             if (view == null) return true;
-            bool fort = view.IncludesFort && view.Markers.TargetsFort(__instance);
-            __result = view.Markers.Store.List(markerTypeIndex, fort, out spareCount);
+            var island = view.Markers.Target(__instance);
+            __result = view.Markers.Store.List(markerTypeIndex, island, out spareCount);
             return false;
         }
 
         [HarmonyPostfix, HarmonyPatch("Update")]
         private static void RefreshCounts(MapMarkerMenu __instance, GameMap ___gameMap, bool ___inPlacementMode)
         {
-            if (___inPlacementMode && FortView.WithFort(___gameMap)?.Markers.ChangedBucket(__instance) == true)
+            if (___inPlacementMode && MapView.For(___gameMap)?.Markers.ChangedBucket(__instance) == true)
                 UpdateAmounts(__instance);
         }
 
@@ -38,8 +38,8 @@ namespace SilksongStitchedMaps
 
         private static void Add(List<Vector2> list, Vector2 position)
         {
-            var view = FortView.Current;
-            if (view == null || !view.IncludesFort) list.Add(position);
+            var view = MapView.Current;
+            if (view == null) list.Add(position);
             else view.Markers.Store.Add(list, position);
         }
     }

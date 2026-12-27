@@ -25,7 +25,7 @@ namespace SilksongStitchedMaps
 
         private void OnDestroy()
         {
-            FortView.Close();
+            MapView.Close();
             harmony?.UnpatchSelf();
         }
     }
