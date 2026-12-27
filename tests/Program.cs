@@ -26,14 +26,21 @@ static void Run()
     // Do not invoke Unity constructors, load saves, or install the plugin.
     var pd = (PlayerData)RuntimeHelpers.GetUninitializedObject(typeof(PlayerData));
     pd.PlacedMarkersIsolatedSceneGroups = new MapMarkersData();
-    pd.scenesVisited = new() { "Bay_Island", "Bay_Fort_01" };
+    pd.scenesVisited = new() { "Bay_Island", "Bay_Fort_01", "Bay_Cave_01" };
     pd.scenesMapped = new() { "Bay_Fort_01" };
     Check(MapLayout.Select(pd, false, null) == null, "visits and ink alone keep the native mainland map");
-    var empty = MapLayout.Select(pd, false, "Kelp_Forest")!;
+    var empty = MapLayout.Select(pd, false, "Galleon")!;
     Check(empty.Islands.Count == 0 && empty.HideCompass && empty.Focus == null,
         "an unplaced island can open Pharloom without revealing other islands");
+    pd.HasBayGalleonMap = true;
+    Check(MapLayout.Select(pd, false, null) == null, "an unrelated map does not reveal any supported island");
+    pd.HasBayGalleonMap = false;
+    var kelp = MapLayout.KelpForest;
     pd.HasBayKelpForestMap = true;
-    Check(MapLayout.Select(pd, false, null) == null, "an unrelated map does not reveal either island");
+    var kelpOnly = MapLayout.Select(pd, false, "Kelp_Forest")!;
+    Check(kelpOnly.Islands.SequenceEqual(new[] { kelp }) && kelpOnly.Focus == kelp && !kelpOnly.HideCompass,
+        "the Kelp Forest map alone shows the caves and keeps the compass");
+    pd.HasBayKelpForestMap = false;
 
     var fort = MapLayout.Fort;
     var blue = MapLayout.BlueIsland;
@@ -52,11 +59,25 @@ static void Run()
     Check(both.Focus == blue && !both.HideCompass, "focus and compass follow Blue Island");
     var inFort = MapLayout.Select(pd, false, "Bay_Fort")!;
     Check(inFort.Focus == fort && !inFort.HideCompass, "focus and compass follow the fort");
-    var elsewhere = MapLayout.Select(pd, false, "Kelp_Forest")!;
+    var elsewhere = MapLayout.Select(pd, false, "Galleon")!;
     Check(elsewhere.HideCompass && elsewhere.Focus == fort, "unplaced islands retain the fort fallback");
     Check(MapLayout.Select(pd, true, "Bay_Island") == null && MapLayout.Select(pd, true, null) == null,
         "restricted views stay native");
+
+    var locked = MapLayout.Select(pd, false, "Kelp_Forest")!;
+    Check(locked.HideCompass && locked.At(kelp.Center) == null, "visiting the caves does not grant their map");
+    pd.HasBayKelpForestMap = true;
+    var all = MapLayout.Select(pd, false, "Kelp_Forest")!;
+    Check(all.Islands.SequenceEqual(new[] { fort, blue, kelp }) && all.Focus == kelp && !all.HideCompass,
+        "acquiring Kelp Forest keeps both earlier islands in place and focuses the caves");
+    pd.HasBayFortMap = false;
+    Check(MapLayout.Select(pd, false, null)!.Islands.SequenceEqual(new[] { blue, kelp }),
+        "Blue Island and Kelp Forest do not reveal the fort");
+    pd.HasBayFortMap = true;
     pd.HasBlueIslandMap = false;
+    Check(MapLayout.Select(pd, false, null)!.Islands.SequenceEqual(new[] { fort, kelp }),
+        "the fort and Kelp Forest do not reveal Blue Island");
+    pd.HasBayKelpForestMap = false;
     var fortOnly = MapLayout.Select(pd, false, "Bay_Island")!;
     Check(fortOnly.Islands.SequenceEqual(new[] { fort }) && fortOnly.At(blue.Center) == null,
         "the fort can be owned first");
@@ -66,16 +87,16 @@ static void Run()
         "island placement is independent of acquisition order");
     pd.HasBlueIslandMap = pd.HasBayFortMap = false;
     pd.mapAllRooms = true;
-    Check(MapLayout.Select(pd, false, null)!.Islands.SequenceEqual(both.Islands), "native all-rooms override");
+    Check(MapLayout.Select(pd, false, null)!.Islands.SequenceEqual(all.Islands), "native all-rooms override");
     Check(pd.scenesMapped.SetEquals(new[] { "Bay_Fort_01" }) &&
-          pd.scenesVisited.SetEquals(new[] { "Bay_Island", "Bay_Fort_01" }), "progress unchanged");
+          pd.scenesVisited.SetEquals(new[] { "Bay_Island", "Bay_Fort_01", "Bay_Cave_01" }), "progress unchanged");
 
     var center = new Vector2(35.262018f, 3.840671f);
     var displayed = fort.ToWorld(center);
     Check(Near(displayed, new Vector2(37.72f, -4.15f)), "fixed fort anchor");
     var blueCenter = new Vector2(34.362009f, -.095213f);
     Check(Near(blue.ToWorld(blueCenter), new Vector2(36.75f, 8.20f)), "fixed Blue Island anchor");
-    foreach (var island in both.Islands)
+    foreach (var island in all.Islands)
     {
         var point = new Vector2(32.14801f, .536f);
         for (int i = 0; i < 100; ++i) point = island.ToNative(island.ToWorld(point));
@@ -105,22 +126,52 @@ static void Run()
     blueOnly.Expand(ref north, scroll);
     Check(north.max.y < -4 && north.min.y < -11.9f, "Blue Island alone excludes the fort");
 
-    CheckMarkers(pd, both, fortOnly, dock, displayed, upper, lower);
+    CheckKelpForest(kelpOnly, all);
+    CheckMarkers(pd, all, fortOnly, dock, displayed, upper, lower);
 }
 
-static void CheckMarkers(PlayerData pd, MapLayout both, MapLayout fortOnly, Vector2 dock, Vector2 displayed,
+static void CheckKelpForest(MapLayout kelpOnly, MapLayout all)
+{
+    var kelp = MapLayout.KelpForest;
+    Check(kelp.Path == "Kelp_Forest/Kelp_Forest" &&
+          Near(kelp.ToWorld(new Vector2(35.878015f, -2.296999f)), new Vector2(32.42f, -11.12f)),
+        "fixed Kelp Forest group and anchor");
+    var dock = kelp.ToWorld(new Vector2(32.149015f, .534f));
+    Check(Near(dock, new Vector2(28.691f, -8.289f)) && all.At(dock) == kelp, "Kelp Forest dock");
+    Check(all.At(new Vector2(23.70f, -11.20f)) == kelp && all.At(new Vector2(41.14f, -8.80f)) == kelp &&
+          all.At(new Vector2(33f, -14.53f)) == kelp && all.At(kelp.Center) == kelp,
+        "both ends and the deepest room accept cave markers");
+    Check(all.At(new Vector2(23.5f, -9f)) == null && all.At(new Vector2(24.5f, -13f)) == null &&
+          all.At(new Vector2(30f, -6.7f)) == null && all.At(new Vector2(33f, -16.7f)) == null,
+        "Kelp Forest leaves the mainland, reef and Abyss clear");
+    var fortEdge = new Vector2(34.6f, -7.55f);
+    Check(kelpOnly.At(fortEdge) == null && all.At(fortEdge) == MapLayout.Fort &&
+          all.At(new Vector2(34.6f, -8.1f)) == null, "the caves leave the fort and the gap below it clear");
+    var bounds = default(Bounds);
+    kelpOnly.Expand(ref bounds, default);
+    Check(bounds.min.x < -41.14f && bounds.max.x > -23.7f && bounds.min.y > 7 && bounds.max.y > 14.54f,
+        "Kelp Forest alone can pan to the outermost rooms");
+    all.Expand(ref bounds, default);
+    Check(bounds.min.y < -11.90f && bounds.max.y > 14.54f, "pan reaches from Blue Island to the deepest room");
+}
+
+static void CheckMarkers(PlayerData pd, MapLayout all, MapLayout fortOnly, Vector2 dock, Vector2 displayed,
     Vector2 upper, Vector2 lower)
 {
     var fort = MapLayout.Fort;
     var blue = MapLayout.BlueIsland;
+    var kelp = MapLayout.KelpForest;
     var mainland = Enumerable.Range(0, 5).Select(_ => new WrappedVector2List()).ToArray();
     pd.SetPlacedMarkers(null, mainland);
-    var markers = new MarkerStore(pd, both);
+    var markers = new MarkerStore(pd, all);
     var redFort = markers.List(0, fort, out int spare);
     Check(redFort.Count == 0 && spare == 3, "new island supply");
     var redBlue = markers.List(0, blue, out spare);
     Check(redBlue.Count == 0 && spare == 3 && redBlue != redFort, "separate same-color supplies");
-    Check(pd.GetPlacedMarkers("Bay_Fort") == null && pd.GetPlacedMarkers("Bay_Island") == null,
+    var redKelp = markers.List(0, kelp, out spare);
+    Check(spare == 3 && redKelp != redBlue && redKelp != redFort, "Kelp Forest has its own marker supply");
+    Check(pd.GetPlacedMarkers("Bay_Fort") == null && pd.GetPlacedMarkers("Bay_Island") == null &&
+          pd.GetPlacedMarkers("Kelp_Forest") == null,
         "viewing creates no saved island buckets");
     var land = markers.List(0, null, out spare);
     Check(spare == 9 && land == mainland[0].List, "mainland supply");
@@ -131,6 +182,10 @@ static void CheckMarkers(PlayerData pd, MapLayout both, MapLayout fortOnly, Vect
     markers.Add(redFort, displayed + Vector2.one);
     markers.Add(redBlue, upper);
     markers.Add(redBlue, lower);
+    var kelpDock = new Vector2(28.691f, -8.289f);
+    markers.Add(redKelp, kelpDock);
+    Check(Near(pd.GetPlacedMarkers("Kelp_Forest")[0].List[0], new Vector2(32.149015f, .534f)),
+        "Kelp Forest saves the dock in native coordinates");
     Check(Near(pd.GetPlacedMarkers("Bay_Fort")[0].List[0], new Vector2(32.14801f, .536f)), "fort storage is local");
     Check(Near(pd.GetPlacedMarkers("Bay_Island")[0].List[1], new Vector2(29.769009f, -3.745f)),
         "Blue Island storage uses its own inverse translation");
@@ -145,14 +200,16 @@ static void CheckMarkers(PlayerData pd, MapLayout both, MapLayout fortOnly, Vect
           Near(blue.ToWorld(redBlue[1]), lower), "removing an island marker preserves matching indices elsewhere");
     pd.PlacedMarkersIsolatedSceneGroups.OnBeforeSerialize();
     pd.PlacedMarkersIsolatedSceneGroups.OnAfterDeserialize();
-    var reopened = new MarkerStore(pd, both);
+    var reopened = new MarkerStore(pd, all);
+    Check(Near(kelp.ToWorld(reopened.List(0, kelp, out spare).Single()), kelpDock) && spare == 2,
+        "the cave marker survives removing a fort marker and reopening the map");
     Check(Near(fort.ToWorld(reopened.List(0, fort, out spare)[0]), dock) && spare == 1, "reopen fort markers");
     Check(Near(blue.ToWorld(reopened.List(0, blue, out spare)[0]), upper) && spare == 1, "reopen Blue Island markers");
     Check(reopened[fort] == pd.GetPlacedMarkers("Bay_Fort") && reopened[blue] == pd.GetPlacedMarkers("Bay_Island"),
         "reuse existing complete marker buckets");
     var shortBucket = new[] { reopened[fort][0] };
     pd.SetPlacedMarkers("Bay_Fort", shortBucket);
-    var legacy = new MarkerStore(pd, both);
+    var legacy = new MarkerStore(pd, all);
     Check(pd.GetPlacedMarkers("Bay_Fort") == shortBucket && legacy.List(4, fort, out _).Count == 0,
         "viewing an older bucket does not resize it in the save");
     legacy.Add(legacy.List(4, fort, out _), displayed);
@@ -162,7 +219,7 @@ static void CheckMarkers(PlayerData pd, MapLayout both, MapLayout fortOnly, Vect
     Check(pd.GetPlacedMarkers("Bay_Island") == reopened[blue] && pd.GetPlacedMarkers(null) == mainland, "unrelated buckets unchanged");
     legacy.Add(legacy.List(1, blue, out _), new Vector2(48, 16));
     var visible = default(Bounds);
-    both.Expand(ref visible, default, legacy);
+    all.Expand(ref visible, default, legacy);
     Check(visible.min.x <= -48 && visible.min.y <= -16, "pan includes an outlying saved marker");
     var hidden = default(Bounds);
     fortOnly.Expand(ref hidden, default, new MarkerStore(pd, fortOnly));

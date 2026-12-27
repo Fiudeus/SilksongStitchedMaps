@@ -50,6 +50,16 @@ namespace SilksongStitchedMaps
             Rect.MinMaxRect(35.60f, 5.83f, 37.83f, 8.93f),
             Rect.MinMaxRect(31.65f, 4.24f, 37.83f, 6.32f));
 
+        // The west passage runs between mainland rooms. Only the entrance reaches the fort's latitude.
+        internal static readonly Island KelpForest = new Island("Kelp_Forest", "Kelp_Forest",
+            new Vector2(35.878015f, -2.296999f), new Vector2(32.42f, -11.12f),
+            Rect.MinMaxRect(28.22f, -11.47f, 31.35f, -7.50f),
+            Rect.MinMaxRect(23.54f, -11.62f, 30.80f, -10.65f),
+            Rect.MinMaxRect(30.10f, -11.34f, 34.41f, -8.88f),
+            Rect.MinMaxRect(34.06f, -10.40f, 41.30f, -8.50f),
+            Rect.MinMaxRect(34.98f, -12.32f, 37.49f, -10.94f),
+            Rect.MinMaxRect(32.14f, -14.70f, 35.35f, -10.45f));
+
         internal readonly IReadOnlyList<Island> Islands;
         internal readonly Island? Focus;
         internal readonly bool HideCompass;
@@ -69,6 +79,7 @@ namespace SilksongStitchedMaps
             var islands = new List<Island>();
             if (data.HasBayFortMap || data.mapAllRooms) islands.Add(Fort);
             if (data.HasBlueIslandMap || data.mapAllRooms) islands.Add(BlueIsland);
+            if (data.HasBayKelpForestMap || data.mapAllRooms) islands.Add(KelpForest);
             if (origin == null && islands.Count == 0) return null;
             return new MapLayout(islands, origin);
         }
