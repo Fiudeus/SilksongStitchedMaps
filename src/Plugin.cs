@@ -11,12 +11,21 @@ namespace SilksongStitchedMaps
         private void Awake()
         {
             harmony = new Harmony(Info.Metadata.GUID);
-            harmony.PatchAll(typeof(Plugin).Assembly);
+            try
+            {
+                harmony.PatchAll(typeof(Plugin).Assembly);
+            }
+            catch
+            {
+                harmony.UnpatchSelf();
+                throw;
+            }
             Logger.LogInfo($"{Info.Metadata.Name} {Info.Metadata.Version} loaded");
         }
 
         private void OnDestroy()
         {
+            FortView.Close();
             harmony?.UnpatchSelf();
         }
     }
