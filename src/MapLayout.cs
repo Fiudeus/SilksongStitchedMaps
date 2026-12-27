@@ -99,7 +99,8 @@ namespace SilksongStitchedMaps
 
         internal static MapLayout? Select(PlayerData data, bool restricted, string? origin)
         {
-            if (restricted) return null;
+            // The ship has its own temporary map, even when other islands are unlocked.
+            if (restricted || origin == "Galleon") return null;
             var islands = new List<Island>();
             if (data.HasBayFortMap || data.mapAllRooms) islands.Add(Fort);
             if (data.HasBlueIslandMap || data.mapAllRooms) islands.Add(BlueIsland);

@@ -29,11 +29,13 @@ static void Run()
     pd.scenesVisited = new() { "Bay_Island", "Bay_Fort_01", "Bay_Cave_01" };
     pd.scenesMapped = new() { "Bay_Fort_01" };
     Check(MapLayout.Select(pd, false, null) == null, "visits and ink alone keep the native mainland map");
-    var empty = MapLayout.Select(pd, false, "Galleon")!;
+    var empty = MapLayout.Select(pd, false, "Bay_Fort")!;
     Check(empty.Islands.Count == 0 && empty.HideCompass && empty.Focus == null,
-        "an unplaced island can open Pharloom without revealing other islands");
+        "an unowned fort can open Pharloom without revealing other islands");
+    Check(MapLayout.Select(pd, false, "Galleon") == null, "native galleon view before map pickup");
     pd.HasBayGalleonMap = true;
-    Check(MapLayout.Select(pd, false, null) == null, "an unrelated map does not reveal any supported island");
+    Check(MapLayout.Select(pd, false, "Galleon") == null, "native galleon view after map pickup");
+    Check(MapLayout.Select(pd, false, null) == null, "the ship map alone leaves Pharloom unchanged");
     pd.HasBayGalleonMap = false;
     var kelp = MapLayout.KelpForest;
     pd.HasBayKelpForestMap = true;
@@ -59,8 +61,13 @@ static void Run()
     Check(both.Focus == blue && !both.HideCompass, "focus and compass follow Blue Island");
     var inFort = MapLayout.Select(pd, false, "Bay_Fort")!;
     Check(inFort.Focus == fort && !inFort.HideCompass, "focus and compass follow the fort");
-    var elsewhere = MapLayout.Select(pd, false, "Galleon")!;
-    Check(elsewhere.HideCompass && elsewhere.Focus == fort, "unplaced islands retain the fort fallback");
+    Check(MapLayout.Select(pd, false, "Galleon") == null, "owned islands cannot take focus aboard the ship");
+    pd.HasBayGalleonMap = true;
+    Check(MapLayout.Select(pd, false, "Galleon") == null, "owned ship map stays native alongside other maps");
+    Check(MapLayout.Select(pd, false, null)!.Islands.SequenceEqual(both.Islands) &&
+          MapLayout.Select(pd, false, "Bay_Fort")!.Focus == fort,
+        "leaving the ship restores the stitched view without adding the ship");
+    pd.HasBayGalleonMap = false;
     Check(MapLayout.Select(pd, true, "Bay_Island") == null && MapLayout.Select(pd, true, null) == null,
         "restricted views stay native");
 
@@ -87,6 +94,7 @@ static void Run()
         "island placement is independent of acquisition order");
     pd.HasBlueIslandMap = pd.HasBayFortMap = false;
     pd.mapAllRooms = true;
+    Check(MapLayout.Select(pd, false, "Galleon") == null, "the all-rooms override keeps the ship native");
     Check(MapLayout.Select(pd, false, null)!.Islands.SequenceEqual(all.Islands), "native all-rooms override");
     Check(pd.scenesMapped.SetEquals(new[] { "Bay_Fort_01" }) &&
           pd.scenesVisited.SetEquals(new[] { "Bay_Island", "Bay_Fort_01", "Bay_Cave_01" }), "progress unchanged");

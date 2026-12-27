@@ -26,6 +26,9 @@ namespace SilksongStitchedMaps
         internal static void Begin(GameMap map)
         {
             Close();
+            // The escape scene has no room in the Galleon map group.
+            if (GameManager.UnsafeInstance?.sceneName == "Bay_Ship_Escape") return;
+
             var data = PlayerData.instance;
             map.UpdateCurrentScene();
             string? origin = map.IsOnIslandMap(out var here, checkUnlocked: false, out _) ? here.name : null;
