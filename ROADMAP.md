@@ -33,10 +33,11 @@
 
 - [x] Verify that the Lower Sea stays hidden and panning stops at the mainland with only the Marrow map.
 - [x] Verify overview navigation on a completed save and on a partial save without the Pharloom Bay map.
-- [ ] Verify keyboard and controller navigation.
+- [x] Verify keyboard navigation in-game and test map panning with simulated stick input.
+- [ ] Check navigation with a physical controller if available.
 - [x] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
 - [x] Check that the native maps display mainland and fort markers with the plugin disabled.
 - [x] Confirm that both test markers keep their positions on the fort map after re-enabling the plugin.
-- [ ] Verify that game progress stays intact with the plugin disabled and re-enabled.
+- [x] Verify that game progress stays intact with the plugin disabled and re-enabled.
 - [ ] Prepare installation instructions and in-game screenshots.
 - [ ] Package and release the mod.
