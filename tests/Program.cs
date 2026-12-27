@@ -123,22 +123,52 @@ static void Run()
           both.At(new Vector2(34f, 3.8f)) == null, "Blue Island leaves room for the ship, pillars and clam");
 
     var scroll = new Bounds(new Vector3(1, 0), new Vector3(10, 8));
-    var marker = new Bounds(new Vector3(-1, 0), new Vector3(36, 20));
-    var zoom = both.Expand(ref marker, scroll);
+    var pan = new PanLimits(both, new Bounds(new Vector3(-1, 0), new Vector3(36, 20)), scroll);
+    var marker = pan.Markers;
+    var zoom = pan.Zoomed;
     Check(marker.min.x < -40 && marker.max.x == 17 && marker.max.y == 10 && marker.min.y < -11.9f,
         "pan includes both islands and the mainland");
     Check(Math.Abs(zoom.min.x - marker.min.x - 5) < .001f && zoom.max.x == 12, "viewport offset applied once");
-    var alone = default(Bounds);
-    var solo = fortOnly.Expand(ref alone, scroll);
-    Check(solo.center.x < -35 && solo.size.x == 0 && alone.min.y > 0, "fort alone excludes the other island and origin");
-    var north = default(Bounds);
-    blueOnly.Expand(ref north, scroll);
+    var solo = new PanLimits(fortOnly, default, scroll);
+    Check(solo.Zoomed.center.x < -35 && solo.Zoomed.size.x == 0 && solo.Markers.min.y > 0,
+        "fort alone excludes the other island and origin");
+    var north = new PanLimits(blueOnly, default, scroll).Markers;
     Check(north.max.y < -4 && north.min.y < -11.9f, "Blue Island alone excludes the fort");
 
+    CheckCamera(blueOnly, kelpOnly, all);
     CheckOverview(empty, fortOnly, both, inFort);
     CheckSeaIslands();
     CheckKelpForest(kelpOnly, all);
     CheckMarkers(pd, all, fortOnly, dock, displayed, upper, lower);
+}
+
+static void CheckCamera(MapLayout blueOnly, MapLayout kelpOnly, MapLayout all)
+{
+    // The full mainland reaches below the islands. A purely rectangular limit
+    // lets the camera scroll just as far east at the Abyss as at Blue Island.
+    var window = new Bounds(new Vector3(0, .76f), new Vector3(18, 7));
+    var mainland = new Bounds(new Vector3(-2, .76f), new Vector3(52, 40));
+    var blue = new PanLimits(blueOnly, mainland, window);
+    var kelp = new PanLimits(kelpOnly, mainland, window);
+    var full = new PanLimits(all, mainland, window);
+    foreach (bool placing in new[] { false, true })
+    {
+        float scale = placing ? 1.4f : 1.15f;
+        float half = placing ? 9f / scale : 9f;
+        float East(PanLimits limits, float mapY) =>
+            half - limits.EastAt((.76f - mapY) * scale, Vector2.one * scale, placing) / scale;
+
+        Check(Math.Abs(East(blue, -11) - 28) < .001f,
+            "Blue Island does not extend the eastern limit at the depth of Kelp Forest");
+        Check(Math.Abs(East(kelp, 8) - 28) < .001f,
+            "Kelp Forest does not extend the eastern limit at the height of Blue Island");
+        Check(Math.Abs(East(blue, 8) - 40.66f) < .001f && Math.Abs(East(kelp, -11) - 41.3f) < .001f,
+            "both single-island layouts still reach their eastern rooms");
+        Check(East(full, 8) > 41.29f && East(full, 0) > 41.29f && East(full, -11) > 41.29f,
+            "panning between two unlocked islands keeps the eastern edge reachable");
+        Check(East(blue, 1) > 28 && East(blue, 1) < 40.66f && Math.Abs(East(blue, 2) - East(blue, 1) - 1) < .001f,
+            "the eastern limit returns gradually to the mainland");
+    }
 }
 
 static void CheckOverview(MapLayout empty, MapLayout fortOnly, MapLayout both, MapLayout inFort)
@@ -175,6 +205,92 @@ static void CheckOverview(MapLayout empty, MapLayout fortOnly, MapLayout both, M
         "zooming out follows the panned location and ignores hidden islands");
 }
 
+static void CheckIslandCombinations(PlayerData pd, (string Name, Action<bool> Visit, Vector2 Dock, Vector2 World)[] sea)
+{
+    // One bit per location. The first three bits are independent maps, the rest are visits.
+    var islands = new (string Name, Action<bool> Enable, Vector2 Dock, Vector2 World)[]
+    {
+        ("Bay_Fort", v => pd.HasBayFortMap = v, new(32.14801f, .536f), new(34.60599f, -7.45467f)),
+        ("Bay_Island", v => pd.HasBlueIslandMap = v, new(32.141009f, .554f), new(34.529f, 8.849213f)),
+        ("Kelp_Forest", v => pd.HasBayKelpForestMap = v, new(32.149015f, .534f), new(28.691f, -8.289f))
+    }.Concat(sea.Select(s => (s.Name, Enable: s.Visit, s.Dock, s.World))).ToArray();
+    var docks = islands.Select(s => (s.Name, s.World))
+        .Append((Name: "Bay_Island", World: new Vector2(32.157f, 4.550213f))).ToArray();
+
+    for (int mask = 0; mask < 1 << islands.Length; mask++)
+    {
+        var owned = new HashSet<string>();
+        var visible = new HashSet<string>();
+        for (int i = 0; i < islands.Length; i++)
+        {
+            bool enabled = (mask & (1 << i)) != 0;
+            islands[i].Enable(enabled);
+            if (!enabled) continue;
+            visible.Add(islands[i].Name);
+            if (i < 3) owned.Add(islands[i].Name);
+        }
+
+        pd.HasBaySeaMap = false;
+        Verify(MapLayout.Select(pd, false, null), owned, "before sea map pickup");
+        pd.HasBaySeaMap = true;
+        var land = MapLayout.Select(pd, false, null);
+        Verify(land, visible, "after sea map pickup");
+
+        foreach (var (name, _, dock, world) in islands)
+        {
+            bool shown = visible.Contains(name);
+            var island = land?.At(world);
+            var fromIsland = MapLayout.Select(pd, false, name);
+            Verify(fromIsland, visible, name);
+            if (fromIsland == null || fromIsland.HideCompass == shown ||
+                island?.Name != (shown ? name : null))
+                throw new InvalidOperationException($"Mask {mask}: incorrect dock or compass for {name}");
+            if (!shown) continue;
+            if (island == null || !Near(island.ToWorld(dock), world) || !Near(island.ToNative(world), dock) ||
+                fromIsland.Focus?.Name != name || !Near(fromIsland.Focus.ToWorld(dock), world) ||
+                OverviewLayout.Zoom(fromIsland, MapZone.UNDERSEA) is not Vector2 zoom ||
+                !Near(zoom, -island.Center * 1.15f))
+                throw new InvalidOperationException($"Mask {mask}: incorrect placement or zoom for {name}");
+        }
+        var layout = land ?? MapLayout.Select(pd, false, "Bay_Fort")!;
+        CheckPanForMask(mask, layout, docks.Where(d => visible.Contains(d.Name)));
+        Check(visible.Count == 0 ? land == null : land != null && land.Focus == null && !land.HideCompass,
+            $"island combination {mask}: ownership, fixed docks, compass, zoom and pan limits");
+
+        void Verify(MapLayout? layout, HashSet<string> expected, string context)
+        {
+            if (layout == null ? expected.Count != 0 :
+                layout.Islands.Count != expected.Count || !expected.SetEquals(layout.Islands.Select(i => i.Name)))
+                throw new InvalidOperationException($"Mask {mask}: wrong islands {context}");
+        }
+    }
+}
+
+static void CheckPanForMask(int mask, MapLayout layout, IEnumerable<(string Name, Vector2 World)> docks)
+{
+    // A wide, tall mainland exposes both empty corners east of its coast.
+    var coast = new Bounds(new Vector3(-2, .76f), new Vector3(52, 40));
+    var window = new Bounds(new Vector3(0, .76f), new Vector3(18, 7));
+    var pan = new PanLimits(layout, coast, window);
+    foreach (bool placing in new[] { false, true })
+    {
+        float scale = placing ? 1.4f : 1.15f;
+        float margin = placing ? 9f : 9f * scale;
+        float Edge(float y) => (margin - pan.EastAt((.76f - y) * scale, Vector2.one * scale, placing)) / scale;
+        float last = Edge(-16);
+        for (int y = -15; y <= 16; y++)
+        {
+            float edge = Edge(y);
+            if (edge < 27.999f || edge > 41.301f || Math.Abs(edge - last) > 1.001f)
+                throw new InvalidOperationException($"Mask {mask}: coast cut off or abrupt pan at height {y}");
+            last = edge;
+        }
+        foreach (var (name, world) in docks)
+            if (Edge(world.y) < world.x)
+                throw new InvalidOperationException($"Mask {mask}: cannot reach dock at {name}");
+    }
+}
+
 static void CheckSeaIslands()
 {
     var pd = (PlayerData)RuntimeHelpers.GetUninitializedObject(typeof(PlayerData));
@@ -197,23 +313,9 @@ static void CheckSeaIslands()
     Check(hidden.Islands.Count == 0 && hidden.Focus == null && hidden.HideCompass,
         "an isolated map origin alone does not count as a visit");
 
-    for (int mask = 0; mask < 1 << sea.Length; mask++)
-    {
-        var expected = new HashSet<string>();
-        for (int i = 0; i < sea.Length; i++)
-        {
-            bool visited = (mask & (1 << i)) != 0;
-            sea[i].Visit(visited);
-            if (visited) expected.Add(sea[i].Name);
-        }
-        pd.HasBaySeaMap = false;
-        Check(MapLayout.Select(pd, false, null) == null, $"visits {mask} without the sea map");
-        pd.HasBaySeaMap = true;
-        var view = MapLayout.Select(pd, false, null);
-        Check(view == null ? expected.Count == 0 : expected.SetEquals(view.Islands.Select(i => i.Name)),
-            $"only visited islands appear with the sea map for mask {mask}");
-    }
-
+    CheckIslandCombinations(pd, sea);
+    pd.HasBaySeaMap = true;
+    foreach (var s in sea) s.Visit(true);
     pd.HasBayFortMap = pd.HasBlueIslandMap = pd.HasBayKelpForestMap = true;
     var all = MapLayout.Select(pd, false, null)!;
     Check(all.Islands.Count == 9 && MapLayout.Select(pd, true, "Bay_Island_Test") == null,
@@ -255,8 +357,7 @@ static void CheckSeaIslands()
         var single = MapLayout.Select(pd, false, null)!;
         var island = single.Islands.Single();
         var reopened = new MarkerStore(pd, single);
-        var bounds = default(Bounds);
-        single.Expand(ref bounds, default, reopened);
+        var bounds = new PanLimits(single, default, default, reopened).Markers;
         Check(single.At(s.World) == island && island == all.At(s.World) &&
               Near(-bounds.center, island.Center) && Near(bounds.size, island.Area.size) &&
               Near(reopened.List(0, island, out int spare).Single(), s.Dock) && spare == 2,
@@ -282,11 +383,10 @@ static void CheckKelpForest(MapLayout kelpOnly, MapLayout all)
     var fortEdge = new Vector2(34.6f, -7.55f);
     Check(kelpOnly.At(fortEdge) == null && all.At(fortEdge) == MapLayout.Fort &&
           all.At(new Vector2(34.6f, -8.1f)) == null, "the caves leave the fort and the gap below it clear");
-    var bounds = default(Bounds);
-    kelpOnly.Expand(ref bounds, default);
+    var bounds = new PanLimits(kelpOnly, default, default).Markers;
     Check(bounds.min.x < -41.14f && bounds.max.x > -23.7f && bounds.min.y > 7 && bounds.max.y > 14.54f,
         "Kelp Forest alone can pan to the outermost rooms");
-    all.Expand(ref bounds, default);
+    bounds = new PanLimits(all, default, default).Markers;
     Check(bounds.min.y < -11.90f && bounds.max.y > 14.54f, "pan reaches from Blue Island to the deepest room");
 }
 
@@ -353,11 +453,9 @@ static void CheckMarkers(PlayerData pd, MapLayout all, MapLayout fortOnly, Vecto
         "adding another color keeps existing marker indices and converts once");
     Check(pd.GetPlacedMarkers("Bay_Island") == reopened[blue] && pd.GetPlacedMarkers(null) == mainland, "unrelated buckets unchanged");
     legacy.Add(legacy.List(1, blue, out _), new Vector2(48, 16));
-    var visible = default(Bounds);
-    all.Expand(ref visible, default, legacy);
+    var visible = new PanLimits(all, default, default, legacy).Markers;
     Check(visible.min.x <= -48 && visible.min.y <= -16, "pan includes an outlying saved marker");
-    var hidden = default(Bounds);
-    fortOnly.Expand(ref hidden, default, new MarkerStore(pd, fortOnly));
+    var hidden = new PanLimits(fortOnly, default, default, new MarkerStore(pd, fortOnly)).Markers;
     Check(hidden.min.x > -42 && hidden.min.y > 0, "hidden island markers do not expand bounds");
 }
 

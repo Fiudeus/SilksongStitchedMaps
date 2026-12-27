@@ -13,6 +13,7 @@ namespace SilksongStitchedMaps
             new List<(Island, Transform, Vector3)>();
         internal readonly IslandMarkers Markers;
         internal MapLayout Layout => Markers.Store.Layout;
+        internal PanLimits? Pan;
 
         private MapView(GameMap map, IslandMarkers markers)
         {

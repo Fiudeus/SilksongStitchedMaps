@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../src/MapLayout.cs" />
     <Compile Include="../src/OverviewLayout.cs" />
+    <Compile Include="../src/PanLimits.cs" />
     <Compile Include="../src/MarkerStore.cs" />
     <Reference Include="Assembly-CSharp" HintPath="$(SilksongManaged)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(SilksongManaged)/UnityEngine.CoreModule.dll" Private="false" />

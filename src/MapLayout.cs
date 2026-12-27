@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -130,24 +129,6 @@ namespace SilksongStitchedMaps
             foreach (var island in Islands)
                 if (island.Contains(world)) return island;
             return null;
-        }
-
-        // The game pans the map under a fixed cursor, so its bounds are reflected.
-        internal Bounds Expand(ref Bounds markers, Bounds viewport, MarkerStore? store = null)
-        {
-            foreach (var island in Islands)
-            {
-                var area = new Bounds(viewport.center - (Vector3)island.Center, island.Area.size);
-                if (markers.size.x > 0 || markers.size.y > 0) markers.Encapsulate(area);
-                else markers = area;
-                if (store == null) continue;
-                foreach (var color in store[island])
-                    foreach (var point in color.List)
-                        markers.Encapsulate(viewport.center - (Vector3)island.ToWorld(point));
-            }
-
-            var size = markers.size - viewport.size;
-            return new Bounds(markers.center, new Vector3(Math.Max(0, size.x), Math.Max(0, size.y)));
         }
     }
 }

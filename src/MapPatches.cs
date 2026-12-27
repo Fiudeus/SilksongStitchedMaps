@@ -39,6 +39,21 @@ namespace SilksongStitchedMaps
         private static void Markers(GameMap __instance, GameObject[] ___mapMarkerTemplates) =>
             MapView.For(__instance)?.Markers.Refresh(___mapMarkerTemplates);
 
+        // The native pass includes the compass in mainland bounds. Island positions
+        // are already covered by the island pass, even before the next compass update.
+        [HarmonyPrefix, HarmonyPatch("CalculateMapScrollBounds")]
+        private static void MainlandBounds(GameMap __instance, ref bool ___displayingCompass, out bool __state)
+        {
+            __state = ___displayingCompass && MapView.For(__instance)?.Layout.Focus != null;
+            if (__state) ___displayingCompass = false;
+        }
+
+        [HarmonyFinalizer, HarmonyPatch("CalculateMapScrollBounds")]
+        private static void RestoreCompass(ref bool ___displayingCompass, bool __state)
+        {
+            if (__state) ___displayingCompass = true;
+        }
+
         [HarmonyPostfix, HarmonyPatch("CalculateMapScrollBounds")]
         private static void BoundsForIslands(GameMap __instance, Bounds ___mapMarkerScrollArea,
             ref Bounds ___MapMarkerBounds, ref Bounds ___ZoomedBounds,
@@ -46,11 +61,31 @@ namespace SilksongStitchedMaps
         {
             var view = MapView.For(__instance);
             if (view == null || view.Layout.Islands.Count == 0) return;
-            ___ZoomedBounds = view.Layout.Expand(ref ___MapMarkerBounds, ___mapMarkerScrollArea, view.Markers.Store);
+            var pan = new PanLimits(view.Layout, ___MapMarkerBounds, ___mapMarkerScrollArea, view.Markers.Store);
+            view.Pan = pan;
+            ___MapMarkerBounds = pan.Markers;
+            ___ZoomedBounds = pan.Zoomed;
             ___panMinX = ___ZoomedBounds.min.x;
             ___panMaxX = ___ZoomedBounds.max.x;
             ___panMinY = ___ZoomedBounds.min.y;
             ___panMaxY = ___ZoomedBounds.max.y;
+        }
+
+        [HarmonyPostfix, HarmonyPatch(nameof(GameMap.GetClampedPosition))]
+        private static void LimitSea(GameMap __instance, Vector2 scale, bool ___isMarkerZoom, ref Vector3 __result)
+        {
+            if (MapView.For(__instance)?.Pan is PanLimits pan && scale.x > 0 && scale.y > 0)
+                __result.x = Mathf.Max(__result.x, pan.EastAt(__result.y, scale, ___isMarkerZoom));
+        }
+
+        [HarmonyPostfix, HarmonyPatch("UpdatePanArrows")]
+        private static void RightArrow(GameMap __instance, GameObject ___panArrowR)
+        {
+            if (!(MapView.For(__instance)?.Pan is PanLimits pan) || !___panArrowR.activeSelf) return;
+            var root = __instance.transform;
+            var pos = root.localPosition;
+            if (pos.x <= pan.EastAt(pos.y, root.localScale, false))
+                ___panArrowR.SetActive(false);
         }
 
         [HarmonyPostfix, HarmonyPatch(nameof(GameMap.GetZoomPosition))]
