@@ -14,8 +14,7 @@
 - [x] Verify separate mainland and fort marker counts and reload with both sets in place.
 - [x] Check the compass in the fort and verify that bench pins and markers align when panning.
 - [x] Confirm in-game that the fort is hidden on the detailed map until its map is picked up.
-- [ ] Compare fort rooms with the local quick map before and after quill updates.
-- [ ] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
+- [x] Verify that resting at a bench adds the visited fort shaft to both the quick and detailed maps.
 
 ## Phase 3 — Full Archipelago
 
@@ -28,6 +27,7 @@
 
 - [ ] Test new, partial, and completed saves.
 - [ ] Verify keyboard and controller navigation.
+- [ ] Place and remove a fort marker while in Pharloom and verify the removal after reloading.
 - [x] Check that the native maps display mainland and fort markers with the plugin disabled.
 - [x] Confirm that both test markers keep their positions on the fort map after re-enabling the plugin.
 - [ ] Verify that game progress stays intact with the plugin disabled and re-enabled.
