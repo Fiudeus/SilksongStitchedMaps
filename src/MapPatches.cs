@@ -54,11 +54,11 @@ namespace SilksongStitchedMaps
         }
 
         [HarmonyPostfix, HarmonyPatch(nameof(GameMap.GetZoomPosition))]
-        private static void Focus(GameMap __instance, ref Vector2 __result)
+        private static void Focus(GameMap __instance, MapZone mapZone, ref Vector2 __result)
         {
-            // InventoryMapManager targets the bay for every isolated island.
-            if (MapView.For(__instance)?.Layout.Focus is Island island)
-                __result = -island.Center * 1.15f;
+            var view = MapView.For(__instance);
+            if (view != null && OverviewLayout.Zoom(view.Layout, mapZone) is Vector2 target)
+                __result = target;
         }
 
         [HarmonyPrefix, HarmonyPatch(nameof(GameMap.TryOpenQuickMap))]
@@ -77,11 +77,14 @@ namespace SilksongStitchedMaps
     [HarmonyPatch(typeof(InventoryMapManager), "OnDisable")]
     internal static class PanePatch
     {
-        private static void Prefix(GameMap ___gameMap) => MapView.Close(___gameMap);
+        private static void Prefix(GameMap ___gameMap)
+        {
+            OverviewView.Close();
+            MapView.Close(___gameMap);
+        }
     }
 
-    // Only these three callers need the mainland branch while viewing from an island.
-    // The wide map, quick map, compass eligibility and all other callers stay native.
+    // Keep the quick map and the game's compass eligibility checks native.
     [HarmonyPatch]
     internal static class DetailedMapBranches
     {

@@ -25,6 +25,8 @@ namespace SilksongStitchedMaps
 
         private void OnDestroy()
         {
+            OverviewView.Close();
+            SeaSprite.Release();
             MapView.Close();
             harmony?.UnpatchSelf();
         }

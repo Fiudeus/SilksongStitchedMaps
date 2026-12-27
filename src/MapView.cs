@@ -23,21 +23,25 @@ namespace SilksongStitchedMaps
         internal static MapView? For(GameMap map) =>
             Current != null && ReferenceEquals(Current.map, map) ? Current : null;
 
-        internal static void Begin(GameMap map)
+        internal static MapLayout? ReadLayout(GameMap map)
         {
-            Close();
             // The escape scene has no room in the Galleon map group.
-            if (GameManager.UnsafeInstance?.sceneName == "Bay_Ship_Escape") return;
+            if (GameManager.UnsafeInstance?.sceneName == "Bay_Ship_Escape") return null;
 
-            var data = PlayerData.instance;
             map.UpdateCurrentScene();
             string? origin = map.IsOnIslandMap(out var here, checkUnlocked: false, out _) ? here.name : null;
             bool restricted = CollectableItemManager.IsInHiddenMode() ||
                               map.IsLostInAbyssPreMap() || map.IsLostInAbyssPostMap();
-            var layout = MapLayout.Select(data, restricted, origin);
+            return MapLayout.Select(PlayerData.instance, restricted, origin);
+        }
+
+        internal static void Begin(GameMap map)
+        {
+            Close();
+            var layout = ReadLayout(map);
             if (layout == null) return;
 
-            var view = new MapView(map, new IslandMarkers(map.transform, new MarkerStore(data, layout)));
+            var view = new MapView(map, new IslandMarkers(map.transform, new MarkerStore(PlayerData.instance, layout)));
             foreach (var island in layout.Islands)
             {
                 var group = map.transform.Find(island.Path);

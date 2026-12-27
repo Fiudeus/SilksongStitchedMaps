@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using GlobalEnums;
 using SilksongStitchedMaps;
 using UnityEngine;
 
@@ -134,9 +135,44 @@ static void Run()
     blueOnly.Expand(ref north, scroll);
     Check(north.max.y < -4 && north.min.y < -11.9f, "Blue Island alone excludes the fort");
 
+    CheckOverview(empty, fortOnly, both, inFort);
     CheckSeaIslands();
     CheckKelpForest(kelpOnly, all);
     CheckMarkers(pd, all, fortOnly, dock, displayed, upper, lower);
+}
+
+static void CheckOverview(MapLayout empty, MapLayout fortOnly, MapLayout both, MapLayout inFort)
+{
+    Check(OverviewLayout.Zoom(empty, MapZone.UNDERSEA) == null, "no sea target without a visible island");
+    Check(OverviewLayout.Zoom(inFort, MapZone.PHARLOOM_BAY) == null &&
+          OverviewLayout.Zoom(inFort, MapZone.CLOVER) == null,
+        "an explicit mainland selection wins over the current island");
+    var fortTarget = -MapLayout.Fort.Center * 1.15f;
+    Check(Near(OverviewLayout.Zoom(fortOnly, MapZone.UNDERSEA)!.Value, fortTarget),
+        "one visible island centers the sea on that island");
+    Check(Near(OverviewLayout.Zoom(inFort, MapZone.BAY_FORT)!.Value, fortTarget) &&
+          Near(OverviewLayout.Zoom(inFort, MapZone.UNDERSEA)!.Value, fortTarget) &&
+          Near(OverviewLayout.Zoom(both, MapZone.UNDERSEA)!.Value, -MapLayout.BlueIsland.Center * 1.15f),
+        "selecting the sea from an island returns to that island");
+
+    var data = (PlayerData)RuntimeHelpers.GetUninitializedObject(typeof(PlayerData));
+    data.HasBayFortMap = data.HasBlueIslandMap = true;
+    var fromLand = MapLayout.Select(data, false, null)!;
+    var combined = MapLayout.Fort.Area;
+    combined.Encapsulate(MapLayout.BlueIsland.Area);
+    Check(Near(OverviewLayout.Zoom(fromLand, MapZone.UNDERSEA)!.Value, -(Vector2)combined.center * 1.15f),
+        "from Pharloom the sea centers on the visible island bounds");
+    data.HasBayKelpForestMap = true;
+    var caves = MapLayout.Select(data, false, "Kelp_Forest")!;
+    Check(Near(OverviewLayout.Zoom(caves, MapZone.KELP_FOREST)!.Value, -MapLayout.KelpForest.Center * 1.15f),
+        "sea selection includes Kelp Forest's own zone");
+    Check(OverviewLayout.IsSea(MapZone.CORAL_CAVERNS) && !OverviewLayout.IsSea(MapZone.PHARLOOM_BAY),
+        "sea zones match the game's wide map mask");
+    Check(OverviewLayout.OverSea(caves, MapLayout.KelpForest.Center) &&
+          OverviewLayout.OverSea(caves, MapLayout.Fort.Center) &&
+          !OverviewLayout.OverSea(fromLand, MapLayout.KelpForest.Center) &&
+          !OverviewLayout.OverSea(caves, new Vector2(18, 3)),
+        "zooming out follows the panned location and ignores hidden islands");
 }
 
 static void CheckSeaIslands()
@@ -182,6 +218,19 @@ static void CheckSeaIslands()
     var all = MapLayout.Select(pd, false, null)!;
     Check(all.Islands.Count == 9 && MapLayout.Select(pd, true, "Bay_Island_Test") == null,
         "all nine islands coexist and restricted views stay native");
+    foreach (var island in all.Islands)
+    {
+        var local = OverviewLayout.Icon(island) - OverviewLayout.SeaPosition;
+        Check(Math.Abs(local.y) >= .55f,
+            island.Name + " overview icon stays clear of the centered sea label");
+        var fromIsland = MapLayout.Select(pd, false, island.Name)!;
+        Check(Near(OverviewLayout.Zoom(fromIsland, MapZone.UNDERSEA)!.Value, -island.Center * 1.15f),
+            island.Name + " is the zoom target when selecting the sea from this island");
+    }
+    Check(OverviewLayout.Icon(MapLayout.BlueIsland).y > OverviewLayout.SeaPosition.y &&
+          OverviewLayout.Icon(MapLayout.Fort).y < OverviewLayout.SeaPosition.y &&
+          OverviewLayout.Icon(MapLayout.KelpForest).y < OverviewLayout.Icon(MapLayout.Fort).y,
+        "the overview keeps Blue Island above the title and Kelp Forest below the fort");
     Check(all.At(new Vector2(30.54f, 1f)) == null && all.At(new Vector2(37f, -.57f)) == null,
         "gaps between the tavern and clam and between the mansion and fort stay clear");
     var store = new MarkerStore(pd, all);
