@@ -4,6 +4,17 @@ SilksongStitchedMaps adds the islands from *Sea of Sorrow* to the map of Pharloo
 
 You can view all your unlocked areas on one map, whether you're on the mainland or exploring an island.
 
+<details>
+<summary>View in-game screenshots (map spoilers for Silksong and Sea of Sorrow)</summary>
+
+[![The Undersea highlighted east of Pharloom Bay and Verdania on the world map](docs/screenshots/overview.png)](docs/screenshots/overview.png)
+
+| Mainland and island markers | Compass in the Drowned Depths |
+| :---: | :---: |
+| [![Hornet at Pharloom Bay with custom markers in Verdania, on the islands and at Scourer’s Fort](docs/screenshots/markers.png)](docs/screenshots/markers.png) | [![The compass shows Hornet at the Drowned Depths dock below Scourer’s Fort](docs/screenshots/compass.png)](docs/screenshots/compass.png) |
+
+</details>
+
 ## Features
 
 - Nine areas of the Undersea appear east of Pharloom.
